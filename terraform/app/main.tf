@@ -104,3 +104,25 @@ resource "kubernetes_service_v1" "api_local" {
 
   depends_on = [terraform_data.namespace]
 }
+
+# Redis no tiene contraseña: solo se publica en 127.0.0.1.
+resource "kubernetes_service_v1" "redis_local" {
+  metadata {
+    name      = "redis-local"
+    namespace = local.namespace
+  }
+
+  spec {
+    type     = "NodePort"
+    selector = { "app.kubernetes.io/name" = "redis" }
+
+    port {
+      name        = "redis"
+      port        = 6379
+      target_port = "redis"
+      node_port   = 30379
+    }
+  }
+
+  depends_on = [terraform_data.namespace]
+}

@@ -3,14 +3,17 @@ model_list:
   - model_name: recomendador-chat
     litellm_params:
       model: os.environ/LITELLM_CHAT_MODEL
-      api_base: http://ollama:11434
+      api_base: os.environ/LITELLM_API_BASE
       keep_alive: -1
+      # El mismo contexto que fija compose.ai.yaml, para no depender de cómo se arrancó Ollama: con el contexto por
+      # defecto, un prompt largo se recorta sin error.
+      num_ctx: 16384
       # Por encima del tiempo máximo del backend, que es quien corta la llamada.
       timeout: 120
   - model_name: recomendador-embeddings
     litellm_params:
       model: os.environ/LITELLM_EMBEDDING_MODEL
-      api_base: http://ollama:11434
+      api_base: os.environ/LITELLM_API_BASE
       timeout: 120
       # El SDK del backend siempre lo envía y Ollama no lo admite: sin esto, todo embedding falla con 400.
       additional_drop_params: ["encoding_format"]

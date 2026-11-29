@@ -1,6 +1,6 @@
 """Warms up both models through the gateway, the same path the API uses.
 
-The first requests after creating the Ollama container take much longer than the backend waits (5 s for the catalog
+The first requests to a model that is not loaded yet take much longer than the backend waits (5 s for the catalog
 search, 30 s for the whole recommendation). It runs inside the litellm container: scripts/lib/ai.sh pipes it to Python.
 """
 

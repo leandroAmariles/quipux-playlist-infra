@@ -53,13 +53,17 @@ resource "local_sensitive_file" "compose_env" {
     CATALOG_DB_PASSWORD=${local.catalog_db_password}
     OLLAMA_CHAT_MODEL=${var.ollama_chat_model}
     OLLAMA_EMBEDDING_MODEL=${var.ollama_embedding_model}
+    OLLAMA_PORT=${var.ollama_port}
     BACKEND_TAG=${local.backend_tag}
+    CATALOG_DB_PORT=${var.catalog_db_port}
   EOT
 
   lifecycle {
     precondition {
-      condition     = var.web_port != var.api_port
-      error_message = "web_port y api_port deben ser distintos."
+      condition = length(distinct([
+        var.web_port, var.api_port, var.redis_port, var.catalog_db_port, var.argocd_port, var.ollama_port,
+      ])) == 6
+      error_message = "web_port, api_port, redis_port, catalog_db_port, argocd_port y ollama_port deben ser distintos."
     }
   }
 }

@@ -1,28 +1,16 @@
 # Interruptores y puertos.
 
 variable "ai_enabled" {
-  description = "IA en Docker y su conexión con la API."
+  description = "Pasarela de modelos y catálogo en Docker, conectados con la API."
   type        = bool
   default     = true
   nullable    = false
 }
 
-variable "gpu" {
-  description = "Uso de GPU NVIDIA: auto, on u off."
-  type        = string
-  default     = "auto"
-  nullable    = false
-
-  validation {
-    condition     = contains(["auto", "on", "off"], var.gpu)
-    error_message = "gpu debe ser \"auto\", \"on\" u \"off\"."
-  }
-}
-
 variable "argocd_enabled" {
   description = "Desplegar la rama main de GitHub con Argo CD en lugar de los manifiestos locales."
   type        = bool
-  default     = false
+  default     = true
   nullable    = false
 }
 
@@ -47,6 +35,42 @@ variable "api_port" {
   validation {
     condition     = var.api_port >= 1 && var.api_port <= 65535 && floor(var.api_port) == var.api_port
     error_message = "api_port debe ser un puerto entre 1 y 65535."
+  }
+}
+
+variable "redis_port" {
+  description = "Puerto de Redis en 127.0.0.1."
+  type        = number
+  default     = 6379
+  nullable    = false
+
+  validation {
+    condition     = var.redis_port >= 1 && var.redis_port <= 65535 && floor(var.redis_port) == var.redis_port
+    error_message = "redis_port debe ser un puerto entre 1 y 65535."
+  }
+}
+
+variable "catalog_db_port" {
+  description = "Puerto de PostgreSQL (catálogo) en 127.0.0.1, solo con la IA."
+  type        = number
+  default     = 5433
+  nullable    = false
+
+  validation {
+    condition     = var.catalog_db_port >= 1 && var.catalog_db_port <= 65535 && floor(var.catalog_db_port) == var.catalog_db_port
+    error_message = "catalog_db_port debe ser un puerto entre 1 y 65535."
+  }
+}
+
+variable "argocd_port" {
+  description = "Puerto de la consola de Argo CD en 127.0.0.1."
+  type        = number
+  default     = 8443
+  nullable    = false
+
+  validation {
+    condition     = var.argocd_port >= 1 && var.argocd_port <= 65535 && floor(var.argocd_port) == var.argocd_port
+    error_message = "argocd_port debe ser un puerto entre 1 y 65535."
   }
 }
 
@@ -128,7 +152,19 @@ variable "spotify_client_secret" {
   nullable  = false
 }
 
-# Modelos y tiempos.
+# Modelos y tiempos. make up no levanta Ollama ni descarga modelos: los busca en el Ollama de tu equipo.
+
+variable "ollama_port" {
+  description = "Puerto de tu equipo donde se espera Ollama."
+  type        = number
+  default     = 11434
+  nullable    = false
+
+  validation {
+    condition     = var.ollama_port >= 1 && var.ollama_port <= 65535 && floor(var.ollama_port) == var.ollama_port
+    error_message = "ollama_port debe ser un puerto entre 1 y 65535."
+  }
+}
 
 variable "ollama_chat_model" {
   description = "Modelo de Ollama detrás del alias recomendador-chat."
@@ -143,7 +179,7 @@ variable "ollama_chat_model" {
 }
 
 variable "ollama_embedding_model" {
-  description = "Modelo de Ollama detrás del alias recomendador-embeddings."
+  description = "Modelo de Ollama detrás del alias recomendador-embeddings (768 dimensiones)."
   type        = string
   default     = "nomic-embed-text"
   nullable    = false

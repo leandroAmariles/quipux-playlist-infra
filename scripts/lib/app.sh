@@ -3,13 +3,32 @@
 
 WAIT_TIMEOUT="300s"
 
+# app_wait_http <url> [opciones de curl]
 app_wait_http() {
   local url="$1" attempt
+  shift
   for attempt in $(seq 1 60); do
-    curl --fail --silent --output /dev/null --max-time 5 "$url" && return 0
+    curl --fail --silent --output /dev/null --max-time 5 "$@" "$url" && return 0
     sleep 2
   done
   die "no hay respuesta en $url (intentos: $attempt)"
+}
+
+# Comprueba que Redis responde a PING por el puerto publicado en el equipo.
+app_wait_redis() {
+  local port="$1" attempt reply
+  for attempt in $(seq 1 30); do
+    reply="$(
+      exec 2>/dev/null 3<>"/dev/tcp/127.0.0.1/$port" || exit 0
+      printf 'PING\r\n' >&3
+      read -r -t 5 line <&3 && printf '%s' "$line"
+    )" || true
+    case "$reply" in
+      +PONG*) return 0 ;;
+    esac
+    sleep 2
+  done
+  die "Redis no responde en 127.0.0.1:$port (intentos: $attempt)"
 }
 
 app_wait_deployments() {
@@ -35,15 +54,6 @@ app_wait_argocd() {
        kubectl --kubeconfig $KUBECONFIG_FILE -n argocd describe application quipux-playlist"
   done
   info "Argo CD: Synced y Healthy"
-}
-
-app_argocd_notice() {
-  cat <<NOTICE
-
-Con Argo CD se despliega la rama main de GitHub: los cambios locales de k8s/ no se aplican.
-Consola: https://localhost:8443 (usuario admin; el README explica cómo leer la contraseña), tras ejecutar:
-  kubectl --kubeconfig $KUBECONFIG_FILE -n argocd port-forward svc/argocd-server 8443:443
-NOTICE
 }
 
 json_escape() {

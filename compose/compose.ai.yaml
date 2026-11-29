@@ -58,6 +58,7 @@ services:
       - LITELLM_MASTER_KEY=${AI_API_KEY:?define AI_API_KEY en compose/.env}
       - LITELLM_CHAT_MODEL=ollama_chat/${OLLAMA_CHAT_MODEL:-llama3.2:3b}
       - LITELLM_EMBEDDING_MODEL=ollama/${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      - LITELLM_API_BASE=http://ollama:11434
       # Usa la tabla de precios incluida en la imagen en lugar de descargarla al arrancar.
       - LITELLM_LOCAL_MODEL_COST_MAP=True
     volumes:

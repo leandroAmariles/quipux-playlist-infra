@@ -1,24 +1,22 @@
 # IA para el clúster local. La usa `make up`; no se combina con compose.yaml:
 #   docker compose -p quipux-cluster --env-file ../.local/compose.env -f compose.cluster.yaml up -d
-# Los servicios son los de compose.ai.yaml. Aquí solo cambia cómo se conectan: sin puertos en el equipo, y la
-# pasarela y el catálogo visibles para los pods en la red `kind`.
+# No levanta Ollama ni descarga modelos: la pasarela se conecta al Ollama que ya tengas en tu equipo.
+# La pasarela y el catálogo son los de compose.ai.yaml. Aquí cambia cómo se conectan: visibles para los pods en la red
+# `kind`, y en el equipo solo el puerto del catálogo, en 127.0.0.1.
 name: quipux-cluster
 
 services:
-  ollama:
-    extends:
-      file: compose.ai.yaml
-      service: ollama
-
-  ollama-init:
-    extends:
-      file: compose.ai.yaml
-      service: ollama-init
-
   litellm:
     extends:
       file: compose.ai.yaml
       service: litellm
+    depends_on: !reset {}
+    # Los modelos son los de compose.ai.yaml; solo cambia dónde se buscan.
+    environment:
+      - LITELLM_API_BASE=http://host.docker.internal:${OLLAMA_PORT:?lo escribe make up en .local/compose.env}
+    # En Linux, host.docker.internal no existe sin esto.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports: !reset []
     networks:
       default: {}
@@ -30,7 +28,6 @@ services:
     extends:
       file: compose.ai.yaml
       service: catalog-db
-    ports: !reset []
     networks:
       default: {}
       kind:
@@ -51,5 +48,4 @@ networks:
     external: true
 
 volumes:
-  ollama-models:
   catalog-data:
