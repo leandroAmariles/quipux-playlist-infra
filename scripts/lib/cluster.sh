@@ -89,11 +89,15 @@ cluster_wait_ready() {
 }
 
 # Cambiar los puertos obliga a recrear el clúster.
+# cluster_warn_port_change <web> <api> <redis> <argocd>
 cluster_warn_port_change() {
-  local web="$1" api="$2" published_web published_api
-  published_web="$(docker port "$NODE_NAME" 30080/tcp 2>/dev/null | tr -d '\r' || true)"
-  published_api="$(docker port "$NODE_NAME" 30081/tcp 2>/dev/null | tr -d '\r' || true)"
-  if [ "$published_web" != "127.0.0.1:$web" ] || [ "$published_api" != "127.0.0.1:$api" ]; then
-    warn "los puertos cambiaron: el clúster se recrea y se pierden las listas"
-  fi
+  local node_port published
+  for node_port in 30080 30081 30379 30443; do
+    published="$(docker port "$NODE_NAME" "$node_port/tcp" 2>/dev/null | tr -d '\r' || true)"
+    if [ "$published" != "127.0.0.1:$1" ]; then
+      warn "los puertos cambiaron: el clúster se recrea y se pierden las listas"
+      return 0
+    fi
+    shift
+  done
 }

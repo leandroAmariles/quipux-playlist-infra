@@ -52,7 +52,6 @@ tf_set_config_args() {
   TF_CONFIG_ARGS=()
   [ -f terraform/local.tfvars ] && TF_CONFIG_ARGS+=("-var-file=../local.tfvars")
   [ -n "$PARAM_AI" ] && TF_CONFIG_ARGS+=("-var=ai_enabled=$PARAM_AI")
-  [ -n "$PARAM_GPU" ] && TF_CONFIG_ARGS+=("-var=gpu=$PARAM_GPU")
   [ -n "$PARAM_ARGOCD" ] && TF_CONFIG_ARGS+=("-var=argocd_enabled=$PARAM_ARGOCD")
   return 0
 }

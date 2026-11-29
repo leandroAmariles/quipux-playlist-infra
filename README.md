@@ -1,7 +1,7 @@
 # quipux-playlist-infra
 
 Infraestructura del proyecto de listas de reproducción. `make up` levanta en tu equipo la aplicación completa en un
-clúster Kubernetes, con la IA en Docker. También se puede usar solo Docker Compose.
+clúster Kubernetes, con la pasarela de modelos en Docker y conectada al modelo que tengas en tu equipo. También se puede usar solo Docker Compose.
 
 La documentación del proyecto está en [quipux-playlist-backend](https://github.com/leandroAmariles/quipux-playlist-backend).
 Las especificaciones de infraestructura están en [`specs/07-docker-compose/`](specs/07-docker-compose/),
@@ -21,13 +21,13 @@ Las especificaciones de infraestructura están en [`specs/07-docker-compose/`](s
 | Mensajería | Apache Kafka 4.0 (KRaft, sin ZooKeeper) | eventos de auditoría de las listas |
 | IA: integración | Spring AI 2.0 | llamadas desde la API a los modelos |
 | IA: pasarela | LiteLLM 1.111 | alias de modelos y clave de acceso |
-| IA: modelos | Ollama 0.40 con `llama3.2:3b` y `nomic-embed-text` | recomendaciones y embeddings, en local |
+| IA: modelos | `llama3.2:3b` y `nomic-embed-text` en Ollama (el de tu equipo con `make up`; 0.40 en Docker Compose) | recomendaciones y embeddings |
 | IA: catálogo | PostgreSQL 18 con pgvector 0.8.7 | búsqueda de canciones por similitud |
 | Infraestructura como código | Terraform 1.9 o posterior (proveedores `kind`, `kubernetes`, `random` y `local`) | secretos, clúster y recursos de Kubernetes |
 | Clúster | kind 0.31 con Kubernetes 1.35 y Kustomize | clúster local y manifiestos |
 | Contenedores | Docker y Docker Compose | IA del clúster y alternativa sin Kubernetes |
 | Automatización | GNU Make y Bash | comandos `make` |
-| Despliegue continuo | Argo CD 3.5.9 (opcional) | sincroniza `k8s/` desde `main` |
+| Despliegue continuo | Argo CD 3.5.9 (activo por defecto en `make up`) | sincroniza `k8s/` desde `main` |
 | Integración continua | GitHub Actions, Trivy, ShellCheck, Dependabot y release-please | validación, seguridad, actualizaciones y versiones |
 | Opcionales con Docker Compose | Langfuse y WireMock | trazas de los modelos y simulación de Spotify |
 
@@ -41,7 +41,7 @@ repositorios de [backend](https://github.com/leandroAmariles/quipux-playlist-bac
 make up ──> Terraform ──> clúster kind ─┬─ web (:4200) ──> api (:8080) ─┬─ redis
         │                               └───────────────────────────────┴─ kafka
         │                                                  │
-        └─> Docker Compose (fuera del clúster)             ├──> litellm ──> ollama (GPU o CPU)
+        └─> Docker Compose (fuera del clúster)             ├──> litellm ──> Ollama de tu equipo (:11434)
                                                            └──> catalog-db (pgvector)
 ```
 
@@ -53,7 +53,7 @@ make up ──> Terraform ──> clúster kind ─┬─ web (:4200) ──> ap
 | Imágenes de la API y la web | las publicadas en GHCR (no compila tu código) | se construyen desde tu código |
 | Repositorios necesarios | solo este | los tres |
 | Herramientas | Git, Docker, `make`, Terraform, `kind` y `kubectl` | Git y Docker con Compose |
-| IA local | incluida, se puede desactivar | opcional |
+| IA local | con el Ollama de tu equipo, se puede desactivar | con Ollama en Docker, opcional |
 | WireMock y Langfuse | no incluidos | opcionales |
 
 Las dos opciones usan los puertos `4200` y `8080`: detén una antes de arrancar la otra. En ninguna hace falta instalar
@@ -62,7 +62,8 @@ Java, Maven ni Node, y las dos necesitan internet la primera vez.
 ## Clúster local con `make up`
 
 Un solo comando crea un clúster [kind](https://kind.sigs.k8s.io) con la web, la API, Redis y Kafka, arranca en Docker
-la IA (Ollama, LiteLLM y PostgreSQL con pgvector) y conecta ambos. Especificación en
+LiteLLM y PostgreSQL con pgvector, y conecta ambos. **No levanta Ollama ni descarga modelos**: LiteLLM los busca en el
+[Ollama de tu equipo](#modelo-local). Especificación en
 [`specs/15-terraform-make-up/`](specs/15-terraform-make-up/).
 
 Los pasos se ejecutan en PowerShell o en Bash; donde difieren se muestran los dos. Se probaron en Windows 11 con
@@ -72,10 +73,7 @@ Las imágenes del proyecto solo se publican para `linux/amd64`.
 ### Paso 1. Preparar Docker
 
 - Arranca Docker (en Windows y macOS, Docker Desktop). Necesita Compose 2.24 o posterior.
-- Con la IA, asigna al menos 8 GB de memoria a Docker. En Windows se configura en `%UserProfile%\.wslconfig`
-  (`[wsl2]`, `memory=16GB`) y reiniciando WSL.
-- Opcional: GPU NVIDIA con un controlador compatible; en Windows, Docker Desktop con WSL 2 actualizado. Sin GPU, la IA
-  usa la CPU.
+- Opcional, para las recomendaciones con IA: [Ollama](#modelo-local) en tu equipo.
 
 ### Paso 2. Instalar las herramientas
 
@@ -119,7 +117,7 @@ cd quipux-playlist-infra
 ### Paso 4. Configurar (opcional)
 
 Sin configurar nada se generan las contraseñas y se usan los valores por defecto. Para cambiar puertos, contraseñas,
-credenciales de Spotify o el uso de la GPU, copia la plantilla y descomenta lo que necesites
+credenciales de Spotify o el puerto de Ollama, copia la plantilla y descomenta lo que necesites
 ([variables](#configuración)):
 
 ```powershell
@@ -138,21 +136,45 @@ make up
 
 Sin IA, más rápido y ligero: `make up AI=false`.
 
-El comando comprueba los requisitos, genera los secretos, crea el clúster, prepara la IA, despliega la aplicación y
-espera a que todo responda. La primera vez descarga imágenes de varios GB y 2,2 GB de modelos. Termina así:
+El comando comprueba los requisitos, genera los secretos, crea el clúster, prepara la IA, instala Argo CD, despliega
+la aplicación y espera a que todo responda. La primera vez descarga imágenes de varios GB; modelos, ninguno. Termina así:
 
 ```text
-Entorno listo (IA: GPU, Argo CD: no)
-  Web      http://localhost:4200
-  API      http://localhost:8080
-  Swagger  http://localhost:8080/swagger-ui.html
+Entorno listo (IA: sí, Argo CD: sí)
+
+Aplicación
+  Frontend    http://localhost:4200
+  Backend     http://localhost:8080
+  Swagger     http://localhost:8080/swagger-ui.html
+  Salud       http://localhost:8080/actuator/health/readiness
+  admin       <generada>   (consulta, crea y borra)
+  user        <generada>   (solo consulta)
+
+Modelo local (no lo levanta make up: lo pones tú)
+  Se espera en  http://localhost:11434
+  Chat          llama3.2:3b
+  Embeddings    nomic-embed-text
+  Estado        listo
+
+Argo CD
+  Consola     https://localhost:8443   (certificado autofirmado: acepta el aviso)
+  Usuario     admin
+  Contraseña  admin
+  ...
+
+PostgreSQL (catálogo de canciones con pgvector)
+  Host, puerto, base, usuario, contraseña, URL, JDBC y comando de consola
+
+Redis (caché de géneros)
+  Host, puerto, URL y comando de consola
 ```
 
-En el equipo de referencia (RTX 5070), crear todo desde cero, incluidos los modelos y con las imágenes de Docker ya
-descargadas, tardó unos 4 minutos y medio; después de `make down`, unos 3 con IA y menos de minuto y medio sin ella;
-repetirlo sin cambios, menos de 20 segundos.
+Por defecto Argo CD despliega la rama `main` de GitHub. Para probar cambios locales de `k8s/`, usa
+`make up ARGOCD=false`.
 
 ### Paso 6. Ver las contraseñas
+
+`make up` termina mostrando todas las direcciones y credenciales. Para volver a ver las de la aplicación:
 
 ```bash
 make credentials
@@ -167,7 +189,7 @@ make smoke    # inicia sesión, crea una lista temporal, pide recomendaciones y 
 make status   # clúster, pods, contenedores de IA y direcciones
 ```
 
-Con la IA, las recomendaciones tienen origen `IA` o `SIMILITUD`; sin ella, `RESPALDO`.
+Con la IA y tu modelo en marcha, las recomendaciones tienen origen `IA` o `SIMILITUD`; sin ellos, `RESPALDO`.
 
 ### Paso 8. Usar la aplicación
 
@@ -177,6 +199,11 @@ Con la IA, las recomendaciones tienen origen `IA` o `SIMILITUD`; sin ella, `RESP
 | API a través de la web | <http://localhost:4200/api> |
 | API | <http://localhost:8080> |
 | Swagger UI | <http://localhost:8080/swagger-ui.html> |
+| Consola de Argo CD | <https://localhost:8443> (`admin` / `admin`) |
+| PostgreSQL del catálogo (solo con IA) | `127.0.0.1:5433`, base y usuario `catalog` |
+| Redis | `127.0.0.1:6379`, sin contraseña |
+
+La base de datos de las listas (H2) está en memoria dentro de la API y no admite conexiones externas.
 
 No hace falta `port-forward`. Los puertos solo se abren en tu equipo (`127.0.0.1`). No hay HTTPS ni límite de intentos
 de inicio de sesión: no lo expongas en una red pública.
@@ -224,9 +251,9 @@ kubectl --kubeconfig .local/kubeconfig -n quipux-playlist logs deployment/api
 ### Paso 9. Detener o limpiar
 
 ```bash
-make down    # elimina el clúster y los contenedores; conserva contraseñas, modelos y catálogo
-make up      # lo vuelve a levantar sin descargar los modelos
-make clean   # borra además modelos, catálogo, secretos y estado; pide confirmación
+make down    # elimina el clúster y los contenedores; conserva contraseñas y catálogo
+make up      # lo vuelve a levantar
+make clean   # borra además catálogo, secretos y estado; pide confirmación
 ```
 
 ### Comandos
@@ -235,17 +262,17 @@ make clean   # borra además modelos, catálogo, secretos y estado; pide confirm
 |---|---|
 | `make up` | crea o actualiza el entorno; repetirlo sin cambios no modifica nada |
 | `make status` | clúster, pods, contenedores de IA y direcciones |
-| `make down` | elimina el clúster y los contenedores; conserva secretos, modelos y catálogo |
-| `make clean` | además borra modelos, catálogo, secretos y estado; pide confirmación (`CONFIRM=yes` sin terminal) |
+| `make down` | elimina el clúster y los contenedores; conserva secretos y catálogo |
+| `make clean` | además borra catálogo, secretos y estado; pide confirmación (`CONFIRM=yes` sin terminal) |
 | `make credentials` | muestra las contraseñas de demostración |
 | `make smoke` | prueba de extremo a extremo con una lista temporal |
 | `make validate` | valida Terraform y, si está instalado `shellcheck`, los scripts |
 
-`AI=true|false`, `GPU=auto|on|off` y `ARGOCD=true|false` cambian la configuración **solo en esa ejecución**: el
+`AI=true|false` y `ARGOCD=true|false` cambian la configuración **solo en esa ejecución**: el
 siguiente `make up` sin ellos vuelve a lo configurado.
 
-Tras reiniciar Docker o el equipo, `make up` vuelve a dejar el entorno accesible. Los cambios en `k8s/` se aplican con
-`make up`, aunque no estén fusionados.
+Tras reiniciar Docker o el equipo, `make up` vuelve a dejar el entorno accesible. Con `ARGOCD=false`, los cambios en
+`k8s/` se aplican aunque no estén fusionados.
 
 ### Configuración
 
@@ -255,21 +282,24 @@ Todo tiene un valor por defecto. Para cambiarlo, copia
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `ai_enabled` | `true` | IA en Docker y su conexión con la API |
-| `gpu` | `"auto"` | usar la GPU si Docker la ve; `"on"` la exige y `"off"` usa CPU |
-| `argocd_enabled` | `false` | desplegar `main` con Argo CD |
+| `argocd_enabled` | `true` | desplegar `main` con Argo CD; `false` aplica los manifiestos locales |
 | `web_port`, `api_port` | `4200`, `8080` | puertos en tu equipo; cambiarlos recrea el clúster |
+| `redis_port`, `argocd_port` | `6379`, `8443` | puertos de Redis y de la consola de Argo CD; cambiarlos recrea el clúster |
+| `catalog_db_port` | `5433` | puerto de PostgreSQL (catálogo) en tu equipo |
 | `demo_user_password`, `demo_admin_password` | generadas | de 1 a 72 bytes |
 | `jwt_secret` | generado | 32 bytes como mínimo |
 | `spotify_client_id`, `spotify_client_secret` | vacíos | credenciales opcionales de Spotify |
 | `ai_api_key` | generada | clave de LiteLLM; empieza por `sk-` |
 | `catalog_db_password` | generada | solo letras y números; cambiarla exige `make clean` |
-| `ollama_chat_model`, `ollama_embedding_model` | `llama3.2:3b`, `nomic-embed-text` | modelos locales |
+| `ollama_port` | `11434` | puerto de tu equipo donde se espera Ollama |
+| `ollama_chat_model`, `ollama_embedding_model` | `llama3.2:3b`, `nomic-embed-text` | modelos que se buscan en Ollama |
 | `ai_timeout` | `30s` | tiempo máximo de la recomendación |
 
 ### Dónde quedan los secretos
 
-`make up` genera los que no definas y los conserva hasta `make clean`. Ninguno se versiona ni aparece en la salida, pero
-**están en texto plano en tu equipo**:
+`make up` genera los que no definas y los conserva hasta `make clean`. Ninguno se versiona. El resumen final de
+`make up` **muestra en la terminal** las contraseñas de `admin`, `user` y del catálogo (no las escribe en los registros),
+y **están en texto plano en tu equipo**:
 
 | Ubicación | Contenido |
 |---|---|
@@ -278,20 +308,39 @@ Todo tiene un valor por defecto. Para cambiarlo, copia
 | `terraform/local.tfvars` | lo que tú definas |
 | `Secret` `playlist-secrets` del clúster | lo que lee la API |
 
+### Modelo local
+
+`make up` no levanta Ollama ni descarga modelos: LiteLLM los busca en tu equipo, en el puerto `11434` (cámbialo con
+`ollama_port`). Deja Ollama en marcha con los modelos:
+
+```bash
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+make up
+```
+
+> **Preferencia: Ollama.** La pasarela ya está configurada para su API (la misma configuración que la composición de
+> IA), los dos modelos se instalan con `ollama pull`, `nomic-embed-text` produce las 768 dimensiones que usa el catálogo
+> y es con lo que está probado el proyecto.
+
+Si Ollama no responde o falta un modelo, `make up` termina igual, indica qué falta y las recomendaciones salen de
+respaldo. En Windows y macOS con Docker Desktop basta con que Ollama escuche en `localhost`; en Linux debe escuchar
+donde los contenedores lo alcancen (por ejemplo, `OLLAMA_HOST=0.0.0.0`).
+
+Opcional: con `OLLAMA_KEEP_ALIVE=-1`, Ollama mantiene cargado también el modelo de embeddings; si no, lo descarga a los
+5 minutos sin uso y la primera recomendación posterior puede tardar más.
+
 ### IA en Docker
 
-- Ollama, LiteLLM y `catalog-db` corren como el proyecto de Compose `quipux-cluster`
-  ([`compose/compose.cluster.yaml`](compose/compose.cluster.yaml)), con las mismas imágenes y modelos que
-  `compose.ai.yaml`. Usan sus propios volúmenes, independientes de otras composiciones.
-- Ninguno publica puertos en tu equipo. LiteLLM y PostgreSQL se unen a la red Docker `kind` para que los pods los
-  alcancen: otros contenedores de esa red (por ejemplo, otros clústeres kind) también los ven y necesitan la clave o la
-  contraseña. Ollama no entra en esa red.
-- `make up` termina calentando los modelos: sin eso, las primeras peticiones tras crear Ollama con GPU tardan unos
-  30 segundos y las recomendaciones salen de respaldo.
-- Con `gpu = "auto"` se usa la GPU si un contenedor la ve. Comprobarlo:
-  `docker exec quipux-cluster-ollama-1 ollama ps` (columna `PROCESSOR`).
+- LiteLLM y `catalog-db` corren como el proyecto de Compose `quipux-cluster`
+  ([`compose/compose.cluster.yaml`](compose/compose.cluster.yaml)), con las mismas imágenes y alias que
+  `compose.ai.yaml`.
+- En tu equipo solo se publica PostgreSQL, en `127.0.0.1:5433`. LiteLLM y PostgreSQL se unen a la red Docker `kind`
+  para que los pods los alcancen: otros contenedores de esa red (por ejemplo, otros clústeres kind) también los ven y
+  necesitan la clave o la contraseña.
 - La API no depende de la IA: si se detiene, responde recomendaciones por similitud o de respaldo.
-- Sin IA, las recomendaciones responden con `origen: RESPALDO`.
+- Si vienes de una versión que levantaba Ollama, `make up` quita su contenedor. Su volumen se borra con `make clean` o
+  con `docker volume rm quipux-cluster_ollama-models`.
 
 Sin credenciales de Spotify los géneros salen de la lista local y Redis queda vacío, porque solo guarda los de Spotify.
 La base de datos de la aplicación está en memoria: las listas se pierden cada vez que se reinicia la API.
@@ -305,13 +354,13 @@ La base de datos de la aplicación está en memoria: las listas se pierden cada 
 | `Docker no responde` | arranca Docker |
 | `terraform ... falló` | el mensaje indica el registro en `.local/logs/` |
 | Un despliegue no está listo | los comandos del mensaje muestran el motivo; `make status` resume |
-| La indexación o los modelos fallan | revisa la conexión y repite `make up`; continúa donde quedó |
+| Estado del modelo `sin servidor`, `faltan modelos` o `con errores` | arranca Ollama, descarga lo que indique y repite `make up` |
 | Se interrumpió la creación | repite `make up` |
 | Se retiró un recurso de `k8s/` y sigue en el clúster | `make up` no lo elimina: `make down` y `make up` |
 
 ### Limitaciones
 
-- `make up` aplica `k8s/` cuando cambian sus archivos: no revierte cambios hechos a mano ni elimina recursos retirados.
+- Con `ARGOCD=false`, `make up` aplica `k8s/` cuando cambian sus archivos: no revierte cambios hechos a mano ni elimina recursos retirados.
 - Un solo nodo y una réplica por servicio; el estado de Terraform es local. Es un entorno de desarrollo.
 
 ## Despliegue continuo con Argo CD
@@ -321,37 +370,20 @@ Argo CD observa la rama `main` de este repositorio mediante [`argocd/application
 workflows. No toca `playlist-secrets`, excluido de `kustomization.yaml`, ni la configuración de IA que va en él.
 
 ```bash
-make up ARGOCD=true   # instala Argo CD v3.5.9 y espera a Synced y Healthy
-make up               # vuelve a los manifiestos locales y desinstala Argo CD
+make up                # instala Argo CD v3.5.9 y espera a Synced y Healthy
+make up ARGOCD=false   # aplica los manifiestos locales y desinstala Argo CD
 ```
 
-Para dejarlo activado, define `argocd_enabled = true` en `terraform/local.tfvars`. Con Argo CD se despliega lo que hay en
+Para dejarlo desactivado, define `argocd_enabled = false` en `terraform/local.tfvars`. Con Argo CD se despliega lo que hay en
 `main` en GitHub, no tus archivos locales. Si usas un fork, cambia `repoURL` en `argocd/application.yaml`.
 
 ### Acceso a la consola de Argo CD
 
-Contraseña inicial en Bash o Git Bash:
+Abre <https://localhost:8443>, acepta el certificado autofirmado y entra con el usuario `admin` y la contraseña
+`admin`. No hace falta `port-forward`.
 
-```bash
-kubectl --kubeconfig .local/kubeconfig -n argocd get secret argocd-initial-admin-secret \
-  -o jsonpath="{.data.password}" | base64 -d
-```
-
-En PowerShell:
-
-```powershell
-$encoded = kubectl --kubeconfig .local/kubeconfig -n argocd get secret argocd-initial-admin-secret `
-  -o jsonpath="{.data.password}"
-[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded))
-```
-
-Después abre el acceso:
-
-```bash
-kubectl --kubeconfig .local/kubeconfig -n argocd port-forward svc/argocd-server 8443:443
-```
-
-Abre <https://localhost:8443> con el usuario `admin` y la contraseña anterior.
+La contraseña es fija a propósito, para este entorno local: la consola solo escucha en `127.0.0.1`. No la expongas en
+otra interfaz. Si la cambias desde la consola, `make up` la respeta hasta que se vuelva a instalar Argo CD.
 
 ### Flujo automático tras una release
 

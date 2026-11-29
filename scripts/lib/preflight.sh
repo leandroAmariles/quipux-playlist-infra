@@ -3,8 +3,6 @@
 
 MIN_TERRAFORM="1.9"
 MIN_COMPOSE="2.24"
-# 8 GB, con margen para lo que Docker Desktop no declara.
-MIN_AI_MEMORY_BYTES=7500000000
 
 # version_at_least <actual> <mínima>, comparando mayor y menor.
 version_at_least() {
@@ -36,21 +34,12 @@ port_in_use() {
   (exec 3<>"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1
 }
 
-# preflight_port <puerto> <NodePort> <variable>. Vale que ya lo publique el nodo del propio entorno.
+# preflight_port <puerto> <contenedor> <puerto interno> <variable>. Vale que ya lo publique el propio entorno.
 preflight_port() {
-  local port="$1" node_port="$2" variable="$3" published
-  published="$(docker port "$NODE_NAME" "$node_port/tcp" 2>/dev/null | tr -d '\r' || true)"
+  local port="$1" container="$2" internal_port="$3" variable="$4" published
+  published="$(docker port "$container" "$internal_port/tcp" 2>/dev/null | tr -d '\r' || true)"
   [ "$published" = "127.0.0.1:$port" ] && return 0
   if port_in_use "$port"; then
     die "el puerto $port está ocupado. Libéralo o cambia $variable en terraform/local.tfvars"
-  fi
-}
-
-preflight_memory() {
-  local memory
-  [ "$1" = "true" ] || return 0
-  memory="$(docker info --format '{{.MemTotal}}' 2>/dev/null | tr -d '\r')"
-  if [ -n "$memory" ] && [ "$memory" -lt "$MIN_AI_MEMORY_BYTES" ]; then
-    warn "la IA necesita 8 GB de memoria en Docker y hay menos. Amplíala o usa: make up AI=false"
   fi
 }

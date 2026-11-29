@@ -31,6 +31,9 @@ Como desarrollador, ejecuto `make up` en `quipux-playlist-infra` y obtengo el cl
 
 ### User Story 2 - Recomendaciones con IA usando Ollama en Docker (Priority: P1)
 
+> **Sustituida el 2026-11-28**: `make up` ya no levanta Ollama ni usa GPU. Rigen FR-010, FR-013 y FR-014; los
+> escenarios 1, 4 y la mención a Ollama en Docker quedan como historia.
+
 Como desarrollador, el mismo `make up` deja en Docker, fuera del clúster, Ollama, la pasarela de modelos y la base de datos del catálogo, y conecta la API del clúster con ellos para obtener recomendaciones generadas por IA.
 
 **Why this priority**: Fue pedido explícitamente y hoy el clúster solo puede responder con la lista de respaldo.
@@ -75,7 +78,7 @@ Como responsable de operaciones, puedo pedir que el entorno incluya Argo CD para
 
 **Acceptance Scenarios**:
 
-1. **Given** Argo CD sin activar (valor por defecto), **When** se ejecuta `make up`, **Then** no se instala.
+1. **Given** Argo CD desactivado (`ARGOCD=false`), **When** se ejecuta `make up`, **Then** no se instala.
 2. **Given** Argo CD activado, **When** se ejecuta `make up`, **Then** Argo CD despliega `main`, queda `Synced` y `Healthy`, se avisa de que los cambios locales de `k8s/` no se aplican y se indica cómo abrir su consola.
 3. **Given** Argo CD activado y la IA activada, **When** Argo CD sincroniza y corrige desviaciones, **Then** la conexión de la API con las dependencias de IA se mantiene.
 
@@ -105,15 +108,16 @@ Como responsable de operaciones, puedo pedir que el entorno incluya Argo CD para
 - **FR-006**: Repetir `make up` sin cambios MUST NOT recrear recursos, cambiar credenciales ni reiniciar la aplicación.
 - **FR-007**: Los secretos que el usuario no defina MUST generarse aleatoriamente y conservarse entre ejecuciones hasta la limpieza total.
 - **FR-008**: Ningún secreto, estado de Terraform ni archivo con valores locales MUST poder quedar versionado; la documentación MUST indicar dónde quedan y que el estado local contiene o puede contener secretos.
-- **FR-009**: La salida de `make up` MUST NOT mostrar secretos; consultar las contraseñas de demostración MUST requerir un comando explícito.
-- **FR-010**: Ollama, la pasarela de modelos y la base de datos del catálogo MUST ejecutarse como contenedores en Docker, fuera del clúster, y ser alcanzables por la API desplegada en el clúster.
-- **FR-011**: Ollama MUST NOT publicar puertos en el equipo; los puertos de las demás dependencias, si se publican, MUST abrirse solo en `127.0.0.1`.
+- **FR-009**: El resumen final de `make up` MUST mostrar las direcciones y los datos de conexión con sus credenciales; ningún otro punto de la salida ni los registros MUST contener secretos. *(Cambiado el 2026-11-28 a petición del usuario.)*
+- **FR-010**: La pasarela de modelos y la base de datos del catálogo MUST ejecutarse en Docker, fuera del clúster. `make up` MUST NOT levantar Ollama: la pasarela MUST conectarse al Ollama del equipo, en un puerto configurable (`11434` por defecto) que el resumen indica, con la nota de por qué se prefiere Ollama. *(Cambiado el 2026-11-28 a petición del usuario.)*
+- **FR-011**: Los puertos que se publiquen en el equipo MUST abrirse solo en `127.0.0.1`.
 - **FR-012**: Las dependencias de IA MUST usar versiones fijadas y la misma configuración de modelos y de catálogo que la composición de IA existente, sin mantener dos definiciones divergentes de esa configuración.
-- **FR-013**: `make up` MUST dejar los modelos descargados y el catálogo indexado.
-- **FR-014**: El uso de GPU NVIDIA MUST detectarse automáticamente y poder forzarse o desactivarse; la IA completa MUST poder desactivarse (activada por defecto).
+- **FR-013**: `make up` MUST NOT descargar modelos. Con Ollama y los modelos disponibles MUST dejar el catálogo indexado; si no, MUST terminar con un aviso que diga qué falta. *(Cambiado el 2026-11-28.)*
+- **FR-014**: Los modelos y su configuración MUST ser los de la composición de IA; la IA completa MUST poder desactivarse (activada por defecto). *(Cambiado el 2026-11-28.)*
 - **FR-015**: El repositorio MUST ofrecer comandos para ver el estado, eliminar el entorno conservando modelos y catálogo, y limpiar por completo con confirmación.
 - **FR-016**: Los comandos MUST actuar solo sobre los recursos del entorno que gestionan.
-- **FR-017**: Argo CD MUST ser opcional y estar desactivado por defecto; al activarlo MUST desplegar `main` sin revertir la configuración de IA ni los secretos del entorno local.
+- **FR-017**: Argo CD MUST estar activado por defecto, poder desactivarse y desplegar `main` sin revertir la configuración de IA ni los secretos del entorno local; su consola MUST responder en `127.0.0.1:8443` con `admin` / `admin`. *(Cambiado el 2026-11-28 a petición del usuario.)*
+- **FR-022**: Redis y PostgreSQL del catálogo MUST aceptar conexiones desde el equipo, solo en `127.0.0.1`. *(Añadido el 2026-11-28.)*
 - **FR-018**: Los comandos MUST funcionar en Windows 11 (PowerShell y Git Bash), y no impedir su uso en Linux y macOS.
 - **FR-019**: La integración continua del repositorio MUST validar el formato y la validez de la definición de Terraform y analizar su configuración, sin acceso a ningún clúster ni secreto.
 - **FR-020**: La composición de Docker Compose existente MUST seguir funcionando sin cambios de uso.
@@ -133,9 +137,9 @@ Como responsable de operaciones, puedo pedir que el entorno incluya Argo CD para
 - **SC-001**: Desde un repositorio recién clonado y con las herramientas instaladas, un desarrollador obtiene la aplicación utilizable con 1 comando y 0 pasos manuales intermedios.
 - **SC-002**: Con imágenes y modelos ya descargados, crear el entorno completo tarda 5 minutos o menos en el equipo de referencia (Windows 11, 31 GB, GPU NVIDIA de 12 GB).
 - **SC-003**: Repetir el comando sin cambios termina en 2 minutos o menos y no modifica ningún recurso.
-- **SC-004**: En el 100 % de las pruebas de aceptación con la IA activada, una lista nueva recibe recomendaciones con origen `IA` o `SIMILITUD`.
-- **SC-005**: 0 secretos en archivos versionados y 0 secretos en la salida de `make up`.
-- **SC-006**: Tras eliminar y volver a crear el entorno, se descargan 0 bytes de modelos.
+- **SC-004**: En el 100 % de las pruebas de aceptación con la IA activada y el modelo disponible, una lista nueva recibe recomendaciones con origen `IA` o `SIMILITUD`.
+- **SC-005**: 0 secretos generados en archivos versionados o en registros.
+- **SC-006**: `make up` descarga 0 bytes de modelos.
 - **SC-007**: Tras eliminar el entorno, los demás clústeres y contenedores del equipo permanecen como estaban.
 
 ## Assumptions

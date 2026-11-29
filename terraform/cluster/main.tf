@@ -35,6 +35,23 @@ resource "kind_cluster" "this" {
         listen_address = "127.0.0.1"
         protocol       = "TCP"
       }
+
+      # Redis: NodePort del Service redis-local.
+      extra_port_mappings {
+        container_port = 30379
+        host_port      = data.terraform_remote_state.config.outputs.redis_port
+        listen_address = "127.0.0.1"
+        protocol       = "TCP"
+      }
+
+      # Consola de Argo CD: NodePort del Service argocd-server-local. Se publica siempre, para que activar o desactivar
+      # Argo CD no recree el clúster.
+      extra_port_mappings {
+        container_port = 30443
+        host_port      = data.terraform_remote_state.config.outputs.argocd_port
+        listen_address = "127.0.0.1"
+        protocol       = "TCP"
+      }
     }
   }
 }

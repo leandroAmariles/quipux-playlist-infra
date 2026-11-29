@@ -2,10 +2,6 @@ output "ai_enabled" {
   value = var.ai_enabled
 }
 
-output "gpu" {
-  value = var.gpu
-}
-
 output "argocd_enabled" {
   value = var.argocd_enabled
 }
@@ -18,8 +14,24 @@ output "api_port" {
   value = var.api_port
 }
 
+output "redis_port" {
+  value = var.redis_port
+}
+
+output "catalog_db_port" {
+  value = var.catalog_db_port
+}
+
+output "argocd_port" {
+  value = var.argocd_port
+}
+
 output "ai_timeout" {
   value = var.ai_timeout
+}
+
+output "ollama_port" {
+  value = var.ollama_port
 }
 
 output "ollama_chat_model" {
