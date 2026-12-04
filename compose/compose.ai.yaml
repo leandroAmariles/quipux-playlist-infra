@@ -51,7 +51,7 @@ services:
     restart: "no"
 
   litellm:
-    image: ghcr.io/berriai/litellm:v1.111.0@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46
+    image: ghcr.io/berriai/litellm:1.112.1@sha256:2a7674629d3fe9307c7906a2d72488de6a875e27228fbe0332756753ec4d24b2
     # Cierra las conexiones inactivas después que el cliente: con los 5 s por defecto, el backend reutiliza una ya cerrada.
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000", "--keepalive_timeout", "75"]
     environment:
