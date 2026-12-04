@@ -123,7 +123,7 @@ services:
       retries: 20
 
   langfuse-minio:
-    image: cgr.dev/chainguard/minio@sha256:fb893e36fc369d41e92f678b17ec27378fa5bf0576aeef7ac15460c13629ab5a
+    image: cgr.dev/chainguard/minio@sha256:33c0bd052ced5ed23feb802e08c43dc241129ceeccec4182be87fdfb7cccfcf7
     entrypoint: ["sh", "-c"]
     # Crea el bucket antes de arrancar.
     command: ["mkdir -p /data/langfuse && minio server --address ':9000' --console-address ':9001' /data"]
