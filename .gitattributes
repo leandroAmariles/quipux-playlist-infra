@@ -5,3 +5,4 @@ Makefile text eol=lf
 *.hcl    text eol=lf
 *.yaml   text eol=lf
 *.yml    text eol=lf
+*.jsonl  text eol=lf

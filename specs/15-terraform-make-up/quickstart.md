@@ -29,6 +29,7 @@ Requisitos: Docker con 8 GB o más, `git`, `make`, Terraform ≥ 1.9, `kind` y `
 | 19 | Terminales | `make status` desde PowerShell y Git Bash | mismo resultado | FR-018 |
 | 20 | Limpieza | `make clean` respondiendo no, y luego sí | solo borra al confirmar | 3.4 |
 | 21 | CI | PR con la rama | `kustomize`, `trivy` y `terraform` en verde | FR-019 |
+| 22 | Listas de prueba | `make up` dos veces y una con `seed_playlists = false` | crea las que faltan, omite las existentes y desactivado no crea ninguna | FR-023 |
 
 El escenario 20 borra los modelos descargados: ejecutarlo al final.
 
@@ -59,5 +60,6 @@ Equipo de referencia, 2026-11-27.
 | 19 | OK | misma salida de `make status` en PowerShell y Git Bash |
 | 20 | OK | `no` cancela sin borrar; `si` y `CONFIRM=yes` borran clúster, volúmenes, estados y `.local/`, conservan `local.tfvars` y no tocan nada ajeno; el `up` posterior, sin estado, volúmenes ni proveedores, tardó 260 s |
 | 21 | OK | PR #29: `kustomize`, `terraform` y `trivy` en verde |
+| 22 | OK | 2026-12-29, IA y Argo CD activos: 20 creadas; al repetir, 20 omitidas; desactivado con `TF_VAR_seed_playlists=false`, ninguna carga |
 
 Corregido durante la validación: con el nodo ausente, la detección del estado tomaba el clúster por ajeno.

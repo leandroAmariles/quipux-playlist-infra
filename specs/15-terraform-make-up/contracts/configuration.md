@@ -8,6 +8,7 @@
 |---|---|---|
 | `ai_enabled` | `true` | IA en Docker y su conexión con la API |
 | `argocd_enabled` | `true` | desplegar `main` con Argo CD |
+| `seed_playlists` | `true` | crear las listas de prueba al final de `make up` (FR-023) |
 | `web_port` | `4200` | puerto de la web en `127.0.0.1` |
 | `api_port` | `8080` | puerto de la API en `127.0.0.1` |
 | `redis_port` | `6379` | puerto de Redis en `127.0.0.1` |

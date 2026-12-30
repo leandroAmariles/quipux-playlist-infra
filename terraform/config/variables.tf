@@ -74,6 +74,13 @@ variable "argocd_port" {
   }
 }
 
+variable "seed_playlists" {
+  description = "Crear las listas de reproducción de prueba al final de make up."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 # Secretos. Sin definir (null) se generan. Los errores nombran la variable y nunca muestran su valor.
 # Longitud en bytes: tres cuartos de la codificación en base64 sin relleno, redondeando hacia abajo.
 

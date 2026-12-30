@@ -74,6 +74,8 @@ Detalle y alternativas en [research.md](research.md).
    Si está inactiva, detiene esos contenedores y conserva sus volúmenes.
 6. **`terraform/app`**: namespace, `Secret`, `NodePort` y los manifiestos locales o Argo CD.
 7. **Esperas**: despliegues disponibles (o `Synced`/`Healthy`), conexión del pod `api` con la IA y direcciones.
+8. **Listas de prueba** (si `seed_playlists`): inicia sesión como `admin` y envía cada lista de
+   `scripts/seed/playlists.jsonl`; `201` creada, `409` ya existe, otro resultado avisa (FR-023).
 
 ## Project Structure
 
@@ -100,6 +102,7 @@ Makefile                       # nuevo: solo delega en scripts/local.sh
 scripts/
 ├── local.sh                   # nuevo: up, down, status, clean, credentials, smoke, validate
 └── lib/                       # nuevo: preflight.sh, terraform.sh, cluster.sh, ai.sh, app.sh, warm_up.py
+scripts/seed/playlists.jsonl   # nuevo: listas de prueba, una por línea
 terraform/
 ├── local.tfvars.example       # nuevo: plantilla sin valores
 ├── config/                    # nuevo: secretos, interruptores y compose.env (sobrevive a make down)

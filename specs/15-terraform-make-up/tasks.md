@@ -182,6 +182,14 @@
 - [X] T041 Cuando el usuario pida publicar la rama, comprobar el escenario 21 de
   `specs/15-terraform-make-up/quickstart.md` en el PR
 
+## Phase 8: Listas de prueba (FR-023)
+
+- [X] T042 Crear `scripts/seed/playlists.jsonl` con las 20 listas y fijar `eol=lf` para `*.jsonl` en `.gitattributes`
+- [X] T043 Añadir la variable y la salida `seed_playlists` en `terraform/config/` y en `terraform/local.tfvars.example`
+- [X] T044 Añadir la carga en `scripts/lib/app.sh` y llamarla en `up` de `scripts/local.sh` antes del resumen
+- [X] T045 Actualizar `README.md`, `contracts/configuration.md` y `quickstart.md`
+- [X] T046 Verificar `make validate`, la primera carga, la repetición y el desactivado
+
 ---
 
 ## Dependencies & Execution Order

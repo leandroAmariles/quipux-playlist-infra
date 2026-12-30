@@ -228,6 +228,10 @@ cmd_up() {
     ai_check_from_api
   fi
 
+  if [ "$(tf_output config seed_playlists)" = "true" ]; then
+    seed_playlists "http://localhost:$api_port" "$(tf_output config demo_admin_password)"
+  fi
+
   print_summary "$ai_label" "$argocd"
 }
 

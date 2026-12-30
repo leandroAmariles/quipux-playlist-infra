@@ -283,6 +283,7 @@ Todo tiene un valor por defecto. Para cambiarlo, copia
 |---|---|---|
 | `ai_enabled` | `true` | IA en Docker y su conexión con la API |
 | `argocd_enabled` | `true` | desplegar `main` con Argo CD; `false` aplica los manifiestos locales |
+| `seed_playlists` | `true` | crear las listas de prueba de `scripts/seed/playlists.jsonl`; las que ya existen se omiten |
 | `web_port`, `api_port` | `4200`, `8080` | puertos en tu equipo; cambiarlos recrea el clúster |
 | `redis_port`, `argocd_port` | `6379`, `8443` | puertos de Redis y de la consola de Argo CD; cambiarlos recrea el clúster |
 | `catalog_db_port` | `5433` | puerto de PostgreSQL (catálogo) en tu equipo |

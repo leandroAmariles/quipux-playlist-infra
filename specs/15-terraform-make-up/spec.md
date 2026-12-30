@@ -122,6 +122,10 @@ Como responsable de operaciones, puedo pedir que el entorno incluya Argo CD para
 - **FR-019**: La integración continua del repositorio MUST validar el formato y la validez de la definición de Terraform y analizar su configuración, sin acceso a ningún clúster ni secreto.
 - **FR-020**: La composición de Docker Compose existente MUST seguir funcionando sin cambios de uso.
 - **FR-021**: El README MUST documentar requisitos, comandos, variables, direcciones, credenciales y solución de problemas, reemplazando la secuencia manual del clúster.
+- **FR-023**: Cuando la aplicación esté lista, `make up` MUST crear las listas de reproducción de prueba
+  versionadas en el repositorio de infra, omitiendo las que ya existen. Un fallo al crearlas MUST avisar sin
+  hacer fallar `make up`. MUST poder desactivarse en la configuración local (activado por defecto).
+  *(Añadido el 2026-12-29 a petición del usuario.)*
 
 ### Key Entities
 
