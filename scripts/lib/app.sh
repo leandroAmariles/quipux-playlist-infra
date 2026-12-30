@@ -65,6 +65,44 @@ json_string() {
   sed -n "s/.*\"$1\":\"\\([^\"]*\\)\".*/\\1/p"
 }
 
+# app_login <url base de la API> <contraseña de admin>: escribe el token, o nada si falla.
+app_login() {
+  printf '{"username":"admin","password":"%s"}' "$(json_escape "$2")" |
+    curl --silent --max-time 15 -X POST "$1/auth/login" -H 'Content-Type: application/json' --data-binary @- |
+    json_string accessToken
+}
+
+SEED_FILE="scripts/seed/playlists.jsonl"
+
+# seed_playlists <url base de la API> <contraseña de admin>
+# Un fallo solo avisa: el entorno ya está listo sin las listas.
+seed_playlists() {
+  local base="$1" token list status created=0 existing=0 failed=0
+
+  info "Creando las listas de prueba"
+  token="$(app_login "$base" "$2")" || true
+  if [ -z "$token" ]; then
+    warn "no se crearon las listas de prueba: el inicio de sesión como admin falló"
+    return 0
+  fi
+
+  while IFS= read -r list || [ -n "$list" ]; do
+    list="${list%$'\r'}"
+    [ -n "$list" ] || continue
+    status="$(printf '%s' "$list" |
+      curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 -X POST "$base/lists" \
+        -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @-)" || true
+    case "$status" in
+      201) created=$((created + 1)) ;;
+      409) existing=$((existing + 1)) ;;
+      *) failed=$((failed + 1)) ;;
+    esac
+  done <"$SEED_FILE"
+
+  info "Listas de prueba: $created creadas, $existing ya existían"
+  [ "$failed" -eq 0 ] || warn "$failed listas de prueba no se pudieron crear"
+}
+
 SMOKE_LIST_URL=""
 SMOKE_AUTH=""
 
@@ -78,9 +116,7 @@ smoke_cleanup() {
 smoke_run() {
   local base="$1" password="$2" ai="$3" token name body status origin
 
-  token="$(printf '{"username":"admin","password":"%s"}' "$(json_escape "$password")" |
-    curl --silent --max-time 15 -X POST "$base/auth/login" -H 'Content-Type: application/json' --data-binary @- |
-    json_string accessToken)" || true
+  token="$(app_login "$base" "$password")" || true
   [ -n "$token" ] || die "el inicio de sesión como admin falló en $base/auth/login"
   info "Inicio de sesión correcto"
   SMOKE_AUTH="Authorization: Bearer $token"

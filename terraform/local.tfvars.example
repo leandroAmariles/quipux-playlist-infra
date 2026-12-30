@@ -3,6 +3,7 @@
 
 # ai_enabled     = true   # pasarela de modelos y catálogo en Docker, conectados con la API
 # argocd_enabled = true   # desplegar main de GitHub con Argo CD; false aplica tus manifiestos locales
+# seed_playlists = true   # crear las listas de reproducción de prueba al final
 # web_port       = 4200   # puerto de la web en 127.0.0.1
 # api_port       = 8080   # puerto de la API en 127.0.0.1
 # redis_port     = 6379   # puerto de Redis en 127.0.0.1

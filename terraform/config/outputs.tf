@@ -6,6 +6,10 @@ output "argocd_enabled" {
   value = var.argocd_enabled
 }
 
+output "seed_playlists" {
+  value = var.seed_playlists
+}
+
 output "web_port" {
   value = var.web_port
 }
