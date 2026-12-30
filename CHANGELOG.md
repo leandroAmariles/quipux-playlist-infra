@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/leandroAmariles/quipux-playlist-infra/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* **HU-15:** create the test playlists on make up ([ca6f6c5](https://github.com/leandroAmariles/quipux-playlist-infra/commit/ca6f6c55b0589f506a776b5040eefccebd50db8e))
+* **HU-15:** create the test playlists on make up ([28821bf](https://github.com/leandroAmariles/quipux-playlist-infra/commit/28821bf3d62305e26fa9b28b78dfcb66075d7dce))
+
 ## [0.6.0](https://github.com/leandroAmariles/quipux-playlist-infra/compare/v0.5.1...v0.6.0) (2026-11-29)
 
 
